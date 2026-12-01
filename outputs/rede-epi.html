@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SNE safe - Adesão e Eficiência no Uso de EPIs</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary: #1f3a5f;
+    --secondary: #2e5a88;
+    --accent: #e87722;
+    --accent-dark: #c95f0f;
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #22303c;
+    --muted: #6b7a89;
+    --border: #d7dde4;
+    --success: #2e8b57;
+    --warning: #d9a400;
+    --danger: #c0392b;
+  }
+  body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  a { text-decoration: none; color: inherit; }
+  ul { list-style: none; }
+
+  /* Navbar */
+  .navbar {
+    position: sticky; top: 0;
+    background: var(--primary);
+    color: #fff;
+    padding: 1rem 2rem;
+    display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    z-index: 1000;
+  }
+  .navbar .brand { font-weight: 800; font-size: 1.35rem; display: flex; align-items: center; gap: .5rem; letter-spacing: .5px; }
+  .navbar .brand .dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; display: inline-block; }
+  .navbar .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+  .navbar a { color: #cfe0f0; font-weight: 600; font-size: .95rem; transition: color .2s; padding: .4rem .8rem; border-radius: 6px; }
+  .navbar a:hover, .navbar a.active { color: #fff; background: rgba(255,255,255,.12); }
+  .navbar .user-chip { display: flex; align-items: center; gap: .5rem; background: rgba(255,255,255,.1); padding: .35rem .9rem; border-radius: 30px; font-size: .9rem; border: 1px solid rgba(255,255,255,.2); }
+  .btn-logout { background: transparent; border: 1px solid rgba(255,255,255,.4); color: #fff; padding: .35rem .9rem; border-radius: 20px; cursor: pointer; font-weight: 600; font-size: .9rem; transition: .2s; }
+  .btn-logout:hover { background: rgba(255,255,255,.15); }
+
+  /* Layout */
+  .app { display: flex; min-height: calc(100vh - 72px); }
+  .sidebar {
+    width: 260px; background: var(--primary); color: #e8eef6;
+    display: flex; flex-direction: column; padding-top: 1.5rem;
+    flex-shrink: 0;
+  }
+  @media (max-width: 900px) { .sidebar { display: none; } }
+  .sidebar .sidebar-header { padding: 0 1.5rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,.1); margin-bottom: 1rem; }
+  .sidebar .sidebar-header h2 { font-size: 1.1rem; font-weight: 700; }
+  .sidebar .sidebar-header p { font-size: .8rem; color: #9fb4cc; margin-top: .25rem; }
+  .sidebar ul { padding: 0 1rem; }
+  .sidebar li { margin-bottom: .5rem; }
+  .sidebar a {
+    display: flex; align-items: center; gap: .75rem;
+    padding: .7rem 1rem; color: #b9c9dd; border-radius: 8px;
+    font-weight: 600; font-size: .95rem; transition: .2s;
+  }
+  .sidebar a:hover, .sidebar a.active { background: rgba(255,255,255,.1); color: #fff; }
+  .sidebar .icon { width: 24px; text-align: center; }
+
+  .main { flex: 1; padding: 2rem; overflow-y: auto; }
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn .4s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Cards / Grid */
+  .page-title { font-size: 1.8rem; font-weight: 800; margin-bottom: 1.5rem; color: var(--primary); display: flex; align-items: center; gap: .75rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; box-shadow: 0 2px 6px rgba(0,0,0,.04); }
+  .card h3 { font-size: 1.1rem; margin-bottom: 1rem; color: var(--primary); display: flex; align-items: center; gap: .5rem; }
+  .stat { font-size: 2.2rem; font-weight: 800; color: var(--primary); }
+  .stat-label { color: var(--muted); font-size: .9rem; margin-top: .25rem; }
+  .stat .delta { font-size: .85rem; color: var(--success); margin-left: .4rem; font-weight: 700; }
+  .stat .delta.bad { color: var(--danger); }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: .5rem; padding: .7rem 1.25rem; border-radius: 10px; border: none; font-weight: 700; font-size: .95rem; cursor: pointer; transition: .2s; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--secondary); }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover { background: var(--accent-dark); }
+  .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-sm { padding: .45rem .85rem; font-size: .85rem; font-weight: 600; }
+
+  /* Forms */
+  .form-group { margin-bottom: 1.25rem; }
+  .form-group label { display: block; margin-bottom: .45rem; font-weight: 700; font-size: .95rem; color: var(--text); }
+  .form-control { width: 100%; padding: .8rem 1rem; border: 1.5px solid var(--border); border-radius: 10px; font-size: 1rem; transition: .2s; background: #fff; }
+  .form-control:focus { outline: none; border-color: var(--primary); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 600px) { .form-row { grid-template-columns: 1fr; } }
+
+  /* Auth pages */
+  .auth-wrap { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 72px); padding: 2rem; }
+  .auth-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 2.5rem 2rem; width: 100%; max-width: 420px; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+  .auth-card h1 { font-size: 1.7rem; margin-bottom: .5rem; color: var(--primary); text-align: center; }
+  .auth-card p { text-align: center; color: var(--muted); margin-bottom: 2rem; font-size: .95rem; }
+  .switch-link { text-align: center; margin-top: 1.5rem; color: var(--muted); font-size: .95rem; }
+  .switch-link a { color: var(--primary); font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+  /* PPE checklist */
+  .ppe-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+  .ppe-item { border: 1.5px solid var(--border); border-radius: 12px; padding: 1rem; text-align: center; background: #fff; cursor: pointer; transition: .2s; position: relative; }
+  .ppe-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .ppe-item.checked { border-color: var(--success); background: #eef7f1; }
+  .ppe-item .emoji { font-size: 2rem; display: block; margin-bottom: .5rem; }
+  .ppe-item .name { font-weight: 700; font-size: .95rem; }
+  .ppe-item .status { font-size: .75rem; margin-top: .4rem; color: var(--muted); }
+  .check-badge { position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; background: var(--success); color: #fff; border-radius: 50%; font-size: .7rem; display: flex; align-items: center; justify-content: center; font-weight: 900; opacity: 0; transition: .2s; }
+  .ppe-item.checked .check-badge { opacity: 1; }
+
+  /* Network */
+  .network-wrap { position: relative; border: 1px solid var(--border); border-radius: 16px; background: #fff; padding: 1.5rem; height: 520px; overflow: hidden; }
+  .network-title { font-weight: 800; color: var(--primary); margin-bottom: 1rem; font-size: 1.1rem; }
+  svg#network-svg { width: 100%; height: 100%; display: block; background: #fafbfc; border-radius: 10px; }
+  .net-node { cursor: pointer; transition: .2s; }
+  .net-node circle { stroke: #fff; stroke-width: 3; fill: var(--primary); }
+  .net-node:hover circle { fill: var(--accent); r: 14; }
+  .net-label { font-size: .75rem; fill: var(--text); font-weight: 700; pointer-events: none; text-anchor: middle; user-select: none; }
+  .net-legend { display: flex; gap: 1rem; margin-top: 1rem; font-size: .85rem; color: var(--muted); flex-wrap: wrap; }
+  .net-legend span { display: flex; align-items: center; gap: .4rem; }
+  .net-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .legend-site { background: var(--primary); }
+  .legend-user { background: var(--accent); }
+  .legend-risk { background: var(--danger); }
+
+  .network-list { margin-top: 2rem; }
+  .network-list h4 { margin-bottom: 1rem; color: var(--primary); }
+  .net-card { display: flex; justify-content: space-between; align-items: center; padding: 1rem; border: 1px solid var(--border); border-radius: 10px; margin-bottom: .75rem; background: #fff; }
+  .net-card .info h5 { font-size: 1rem; color: var(--text); }
+  .net-card .info p { font-size: .85rem; color: var(--muted); }
+  .net-card .badge { font-size: .75rem; padding: .25rem .65rem; border-radius: 12px; font-weight: 800; }
+
+  /* Reports */
+  .chart-wrap { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; height: 300px; }
+  .report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+  .report-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; text-align: center; }
+  .report-card .big { font-size: 2rem; font-weight: 800; color: var(--primary); }
+
+  /* Alerts */
+  .alert { padding: 1rem 1.25rem; border-radius: 10px; margin-bottom: 1.5rem; font-size: .95rem; font-weight: 600; display: flex; align-items: center; gap: .75rem; }
+  .alert-danger { background: #fdecea; color: var(--danger); border: 1px solid #f5c6c2; }
+  .alert-success { background: #eef7f1; color: var(--success); border: 1px solid #c3e6cb; }
+  .alert-info { background: #eef3fb; color: var(--primary); border: 1px solid #c9d8ea; }
+
+  /* Footer */
+  footer { text-align: center; padding: 2rem; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--border); }
+
+  /* Modals */
+  .modal { display: none; position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.5); align-items: center; justify-content: center; padding: 1rem; }
+  .modal.active { display: flex; }
+  .modal-content { background: #fff; border-radius: 14px; padding: 2rem; max-width: 480px; width: 90%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .modal h3 { margin-bottom: 1.5rem; color: var(--primary); font-size: 1.3rem; }
+  .close-modal { float: right; cursor: pointer; font-size: 1.5rem; color: var(--muted); }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+  th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--primary); color: #fff; font-weight: 700; font-size: .9rem; text-transform: uppercase; letter-spacing: .5px; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover { background: #f4f7fa; }
+
+  .pill { display: inline-block; padding: .2rem .7rem; border-radius: 20px; font-size: .75rem; font-weight: 800; }
+  .pill-ok { background: #e3f7ec; color: var(--success); }
+  .pill-warn { background: #fdf3d7; color: var(--warning); }
+
+  .empty-state { text-align: center; padding: 3rem; color: var(--muted); }
+  .empty-state .emoji { font-size: 3rem; display: block; margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="brand"><div class="dot"></div> SNE <span style="color:var(--accent); font-weight:800;">safe</span></div>
+  <div class="nav-links" id="nav-links">
+    <a href="#dashboard" onclick="route('dashboard')" class="nav-item">Início</a>
+    <a href="#rede" onclick="route('rede')" class="nav-item">Rede de Obras</a>
+    <a href="#epi" onclick="route('epi')" class="nav-item">EPIs</a>
+    <a href="#relatorios" onclick="route('relatorios')" class="nav-item">Relatórios</a>
+    <a href="#perfil" onclick="route('perfil')" class="nav-item">Perfil</a>
+  </div>
+  <div class="user-chip" id="user-chip" style="display:none;">
+    <span id="user-name">Usuário</span>
+    <button class="btn-logout" onclick="logout()">Sair</button>
+  </div>
+</nav>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>SNE safe</h2>
+      <p>Adesão e Eficiência no Uso de EPIs</p>
+    </div>
+    <ul>
+      <li><a href="#dashboard" onclick="route('dashboard')" class="nav-item">📊 Início</a></li>
+      <li><a href="#rede" onclick="route('rede')" class="nav-item">🌐 Rede de Obras</a></li>
+      <li><a href="#epi" onclick="route('epi')" class="nav-item">🦺 EPIs</a></li>
+      <li><a href="#relatorios" onclick="route('relatorios')" class="nav-item">📈 Relatórios</a></li>
+      <li><a href="#perfil" onclick="route('perfil')" class="nav-item">👤 Perfil</a></li>
+    </ul>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main">
+    <!-- Login -->
+    <section id="login" class="section active">
+      <div class="auth-wrap">
+        <div class="auth-card">
+          <h1>Bem-vindo ao SNE safe</h1>
+          <p>Sistema de rede para adesão e eficiência no uso de Equipamentos de Proteção Individual no canteiro de obras.</p>
+
+          <div id="auth-login">
+            <form onsubmit="handleLogin(event)">
+              <div class="form-group">
+                <label>E-mail</label>
+                <input type="email" id="login-email" class="form-control" placeholder="seu@email.com" required>
+              </div>
+              <div class="form-group">
+                <label>Senha</label>
+                <input type="password" id="login-senha" class="form-control" placeholder="••••••••" required>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;">Entrar</button>
+            </form>
+            <div class="switch-link">Não tem conta? <a onclick="showAuth('cadastro')">Criar conta</a></div>
+          </div>
+
+          <div id="auth-cadastro" style="display:none;">
+            <form onsubmit="handleCadastro(event)">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Nome completo</label>
+                  <input type="text" id="cad-nome" class="form-control" placeholder="João Silva" required>
+                </div>
+                <div class="form-group">
+                  <label>Função</label>
+                  <select id="cad-funcao" class="form-control">
+                    <option>Pedreiro</option>
+                    <option>Eletricista</option>
+                    <option>Encanador</option>
+                    <option>Servente</option>
+                    <option>Engenheiro de Segurança</option>
+                    <option>Encarregado</option>
+                    <option>Outro</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Canteiro de obra</label>
+                <input type="text" id="cad-obra" class="form-control" placeholder="Obra Central - Setor A" required>
+              </div>
+              <div class="form-group">
+                <label>E-mail</label>
+                <input type="email" id="cad-email" class="form-control" placeholder="seu@email.com" required>
+              </div>
+              <div class="form-group">
+                <label>Senha</label>
+                <input type="password" id="cad-senha" class="form-control" placeholder="••••••••" required>
+              </div>
+              <button type="submit" class="btn btn-accent" style="width:100%;">Cadastrar</button>
+            </form>
+            <div class="switch-link">Já tem conta? <a onclick="showAuth('login')">Entrar</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="dashboard" class="section">
+      <div class="page-title">📊 Painel de Adesão</div>
+
+      <div class="alert alert-info">
+        <span>ℹ️</span> Sistema simulado para demonstração. Dados salvos localmente no navegador (localStorage).
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>🦺 EPIs em uso hoje</h3>
+          <div class="stat" id="stat-epis">0</div>
+          <div class="stat-label">registrados no checklist diário</div>
+        </div>
+        <div class="card">
+          <h3>📈 Taxa de adesão</h3>
+          <div class="stat" id="stat-taxa">0%</div>
+          <div class="stat-label">média de conformidade da rede</div>
+        </div>
+        <div class="card">
+          <h3>⚠️ Alertas pendentes</h3>
+          <div class="stat" id="stat-alertas">0</div>
+          <div class="stat-label">EPIs vencendo ou em falta</div>
+        </div>
+        <div class="card">
+          <h3>👥 Usuários na rede</h3>
+          <div class="stat" id="stat-usuarios">0</div>
+          <div class="stat-label">cadastrados no sistema</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card" style="grid-column: span 2;">
+          <h3>✅ Checklist Diário de EPI</h3>
+          <p style="color:var(--muted); margin-bottom:1rem;">Marque os EPIs que você está usando corretamente hoje. Isso ajuda a rede a monitorar a adesão em tempo real.</p>
+          <div class="ppe-list" id="ppe-list"></div>
+          <div style="margin-top:1.5rem; display:flex; gap:.75rem;">
+            <button class="btn btn-outline" onclick="limparChecklist()">Limpar tudo</button>
+            <button class="btn btn-primary" onclick="salvarChecklist()">Salvar adesão diária</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>🚨 Ações rápidas</h3>
+          <p style="color:var(--muted); margin-bottom:1rem; font-size:.9rem;">Registre ocorrências de segurança ou solicite EPIs.</p>
+          <button class="btn btn-outline" style="width:100%; margin-bottom:.75rem;" onclick="abrirModal('modal-incidente')">📢 Reportar incidente de segurança</button>
+          <button class="btn btn-outline" style="width:100%; margin-bottom:.75rem;" onclick="abrirModal('modal-solicitar')">📋 Solicitar novo EPI</button>
+          <button class="btn btn-outline" style="width:100%;" onclick="route('rede')">🌐 Ver rede de obras</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rede de obras -->
+    <section id="rede" class="section">
+      <div class="page-title">🌐 Rede de Obras e Usuários</div>
+      <p style="color:var(--muted); margin-bottom:1.5rem;">Visualize os canteiros conectados, usuários da rede e o status de adesão de cada ponto.</p>
+
+      <div class="network-wrap">
+        <div class="network-title">🔗 Mapa da rede de segurança</div>
+        <svg id="network-svg" viewBox="0 0 700 420" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="net-legend">
+          <span><span class="net-dot legend-site"></span> Canteiro de obra</span>
+          <span><span class="net-dot legend-user"></span> Usuário da rede</span>
+          <span><span class="net-dot legend-risk"></span> Alerta de adesão baixa</span>
+        </div>
+      </div>
+
+      <div class="network-list">
+        <h4>👥 Usuários conectados</h4>
+        <div id="lista-usuarios"></div>
+      </div>
+    </section>
+
+    <!-- EPIs -->
+    <section id="epi" class="section">
+      <div class="page-title">🦺 Catálogo e Normas de EPI</div>
+      <p style="color:var(--muted); margin-bottom:1.5rem;">Conheça os principais Equipamentos de Proteção Individual, quando usar e como inspecionar.</p>
+
+      <div class="grid" id="catalogo-epis"></div>
+    </section>
+
+    <!-- Relatórios -->
+    <section id="relatorios" class="section">
+      <div class="page-title">📈 Relatórios de Adesão</div>
+
+      <div class="chart-wrap">
+        <h3 style="margin-bottom:1rem;">Adesão por canteiro (simulado)</h3>
+        <canvas id="grafico-adesao" width="700" height="260"></canvas>
+      </div>
+
+      <div class="report-grid" style="margin-top:2rem;">
+        <div class="report-card">
+          <div class="big" id="rep-media">0%</div>
+          <div style="color:var(--muted); font-size:.9rem;">Média geral de adesão</div>
+        </div>
+        <div class="report-card">
+          <div class="big" id="rep-total">0</div>
+          <div style="color:var(--muted); font-size:.9rem;">Registros de uso salvo</div>
+        </div>
+        <div class="report-card">
+          <div class="big" id="rep-obras">0</div>
+          <div style="color:var(--muted); font-size:.9rem;">Canteiros na rede</div>
+        </div>
+      </div>
+
+      <div style="margin-top:2rem;">
+        <h3>📋 Histórico de registros</h3>
+        <table>
+          <thead>
+            <tr><th>Data</th><th>Usuário</th><th>Canteiro</th><th>EPIs OK</th><th>Status</th></tr>
+          </thead>
+          <tbody id="tabela-historico"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Perfil -->
+    <section id="perfil" class="section">
+      <div class="page-title">👤 Meu Perfil</div>
+      <div class="card" style="max-width:460px;">
+        <div style="text-align:center; margin-bottom:1.5rem;">
+          <div style="width:96px; height:96px; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-size:2.5rem; font-weight:800; margin:0 auto .75rem;" id="perfil-iniciais">U</div>
+          <h3 id="perfil-nome">Usuário</h3>
+          <p style="color:var(--muted); font-size:.9rem;" id="perfil-funcao">Função</p>
+        </div>
+        <div class="form-group">
+          <label>Canteiro de obra</label>
+          <p id="perfil-obra" style="background:#f4f6f9; padding:.8rem; border-radius:8px; border:1px solid var(--border);">-</p>
+        </div>
+        <div class="form-group">
+          <label>E-mail</label>
+          <p id="perfil-email" style="background:#f4f6f9; padding:.8rem; border-radius:8px; border:1px solid var(--border);">-</p>
+        </div>
+        <div style="margin-top:1.5rem; display:flex; gap:.75rem;">
+          <button class="btn btn-outline" onclick="editarPerfil()">Editar dados</button>
+          <button class="btn btn-accent" onclick="excluirConta()">Excluir conta</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modal: Incidente -->
+    <div class="modal" id="modal-incidente">
+      <div class="modal-content">
+        <span class="close-modal" onclick="fecharModal('modal-incidente')">&times;</span>
+        <h3>📢 Reportar incidente de segurança</h3>
+        <form onsubmit="salvarIncidente(event)">
+          <div class="form-group">
+            <label>Tipo de ocorrência</label>
+            <select class="form-control" id="inc-tipo">
+              <option>Falta de EPI</option>
+              <option>EPI danificado</option>
+              <option>Uso incorreto de EPI</option>
+              <option>Acidente/quase acidente</option>
+              <option>Outro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Descrição</label>
+            <textarea class="form-control" id="inc-desc" rows="3" required></textarea>
+          </div>
+          <div class="form-group">
+            <label>Gravidade</label>
+            <select class="form-control" id="inc-grav">
+              <option>Baixa</option>
+              <option>Média</option>
+              <option>Alta</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-accent" style="width:100%;">Enviar relato</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Solicitar EPI -->
+    <div class="modal" id="modal-solicitar">
+      <div class="modal-content">
+        <span class="close-modal" onclick="fecharModal('modal-solicitar')">&times;</span>
+        <h3>📋 Solicitar novo EPI</h3>
+        <form onsubmit="solicitarEPI(event)">
+          <div class="form-group">
+            <label>EPI necessário</label>
+            <select class="form-control" id="sol-epi">
+              <option>Capacete de segurança</option>
+              <option>Óculos de proteção</option>
+              <option>Protetor auricular</option>
+              <option>Máscara/respirador</option>
+              <option>Luvas de proteção</option>
+              <option>Botas de segurança</option>
+              <option>Cinto de segurança</option>
+              <option>Protetor facial</option>
+              <option>Outro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Motivo da solicitação</label>
+            <textarea class="form-control" id="sol-motivo" rows="3" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Solicitar</button>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer>
+  SNE safe &bull; Adesão e Eficiência no Uso de EPIs &bull; Projeto Grand Prix SENAI
+</footer>
+
+<script>
+/* =========================
+   Estado e storage
+   ========================= */
+const STORAGE_KEY = 'epi_obranet_data';
+
+let state = {
+  users: [],
+  currentUser: null,
+  episodes: [
+    { id: 'capacete', nome: 'Capacete de segurança', emoji: '🪖', desc: 'Protege a cabeça contra impactos, objetos caindo e choques elétricos.' },
+    { id: 'oculos', nome: 'Óculos de proteção', emoji: '👓', desc: 'Protege os olhos contra partículas, poeira, respingos e radiação.' },
+    { id: 'prot-ouvido', nome: 'Protetor auricular', emoji: '🎧', desc: 'Reduz a exposição a ruídos acima de 85 dB no canteiro.' },
+    { id: 'mascara', nome: 'Máscara / Respirador', emoji: '😷', desc: 'Protege as vias respiratórias contra poeira, gases e vapores.' },
+    { id: 'luvas', nome: 'Luvas de proteção', emoji: '🧤', desc: 'Protege as mãos contra cortes, queimaduras, produtos químicos.' },
+    { id: 'botas', nome: 'Botas de segurança', emoji: '🥾', desc: 'Protege os pés contra quedas de objetos, perfurações e escorregões.' },
+    { id: 'cinto', nome: 'Cinto de segurança', emoji: '⛓️', desc: 'Indispensável para trabalho em altura acima de 2 metros.' },
+    { id: 'facial', nome: 'Protetor facial', emoji: '🛡️', desc: 'Protege o rosto inteiro contra respingos e partículas volantes.' }
+  ],
+  sites: [
+    { id: 'obra-a', nome: 'Obra Central - Setor A', adesao: 85, risco: false },
+    { id: 'obra-b', nome: 'Residencial Verde - Setor B', adesao: 62, risco: true },
+    { id: 'obra-c', nome: 'Comercial Sul - Setor C', adesao: 91, risco: false },
+    { id: 'obra-d', nome: 'Ponte Norte - Setor D', adesao: 48, risco: true },
+    { id: 'obra-e', nome: 'Galpão Logístico - Setor E', adesao: 73, risco: false }
+  ],
+  logs: [],
+  incidents: [],
+  requests: []
+};
+
+function load() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    try { state = JSON.parse(raw); } catch (e) { console.error(e); }
+  }
+  // garante defaults
+  if (!state.users) state.users = [];
+  if (!state.currentUser) state.currentUser = null;
+  if (!state.episodes) state.episodes = [];
+  if (!state.sites) state.sites = [];
+  if (!state.logs) state.logs = [];
+  if (!state.incidents) state.incidents = [];
+  if (!state.requests) state.requests = [];
+}
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+/* =========================
+   Auth
+   ========================= */
+function showAuth(view) {
+  document.getElementById('auth-login').style.display = view === 'login' ? 'block' : 'none';
+  document.getElementById('auth-cadastro').style.display = view === 'cadastro' ? 'block' : 'none';
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('login-email').value.trim();
+  const senha = document.getElementById('login-senha').value;
+  load();
+  const user = state.users.find(u => u.email === email && u.senha === senha);
+  if (!user) {
+    alert('E-mail ou senha inválidos.');
+    return;
+  }
+  state.currentUser = user;
+  save();
+  document.getElementById('login-email').value = '';
+  document.getElementById('login-senha').value = '';
+  enterApp();
+}
+
+function handleCadastro(e) {
+  e.preventDefault();
+  const nome = document.getElementById('cad-nome').value.trim();
+  const funcao = document.getElementById('cad-funcao').value;
+  const obra = document.getElementById('cad-obra').value.trim();
+  const email = document.getElementById('cad-email').value.trim();
+  const senha = document.getElementById('cad-senha').value;
+  load();
+  if (state.users.find(u => u.email === email)) {
+    alert('Este e-mail já está cadastrado.');
+    return;
+  }
+  const user = { id: Date.now().toString(), nome, funcao, obra, email, senha, criadoEm: new Date().toISOString() };
+  state.users.push(user);
+  state.currentUser = user;
+  save();
+  limparCadastro();
+  enterApp();
+}
+
+function limparCadastro() {
+  document.getElementById('cad-nome').value = '';
+  document.getElementById('cad-obra').value = '';
+  document.getElementById('cad-email').value = '';
+  document.getElementById('cad-senha').value = '';
+}
+
+function logout() {
+  state.currentUser = null;
+  save();
+  document.getElementById('user-chip').style.display = 'none';
+  document.getElementById('nav-links').innerHTML = '';
+  route('login');
+}
+
+function enterApp() {
+  const user = state.currentUser;
+  document.getElementById('nav-links').innerHTML = `
+    <a href="#dashboard" onclick="route('dashboard')" class="nav-item active">Início</a>
+    <a href="#rede" onclick="route('rede')" class="nav-item">Rede de Obras</a>
+    <a href="#epi" onclick="route('epi')" class="nav-item">EPIs</a>
+    <a href="#relatorios" onclick="route('relatorios')" class="nav-item">Relatórios</a>
+    <a href="#perfil" onclick="route('perfil')" class="nav-item">Perfil</a>
+  `;
+  document.getElementById('user-chip').style.display = 'flex';
+  document.getElementById('user-name').textContent = user.nome;
+  route('dashboard');
+  renderAll();
+}
+
+/* =========================
+   Router simples
+   ========================= */
+function route(page) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(page);
+  if (el) el.classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(a => a.classList.remove('active'));
+  const activeLink = Array.from(document.querySelectorAll('.nav-item')).find(a => a.getAttribute('href') === '#' + page);
+  if (activeLink) activeLink.classList.add('active');
+
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'rede') renderRede();
+  if (page === 'epi') renderEPI();
+  if (page === 'relatorios') renderRelatorios();
+  if (page === 'perfil') renderPerfil();
+}
+
+/* =========================
+   Dashboard
+   ========================= */
+function renderDashboard() {
+  load();
+  renderPPEList();
+  atualizarEstatisticas();
+}
+
+function atualizarEstatisticas() {
+  const hoje = new Date().toISOString().slice(0, 10);
+  const logsHoje = state.logs.filter(l => l.data.slice(0,10) === hoje);
+  const totalEPIsHoje = logsHoje.reduce((s, l) => s + l.epis.length, 0);
+  const mediaAdesao = state.sites.length ? Math.round(state.sites.reduce((s, o) => s + o.adesao, 0) / state.sites.length) : 0;
+  const alertas = state.sites.filter(o => o.risco).length;
+  document.getElementById('stat-epis').textContent = totalEPIsHoje;
+  document.getElementById('stat-taxa').textContent = mediaAdesao + '%';
+  document.getElementById('stat-alertas').textContent = alertas;
+  document.getElementById('stat-usuarios').textContent = state.users.length;
+}
+
+function renderPPEList() {
+  const container = document.getElementById('ppe-list');
+  container.innerHTML = '';
+  const hoje = new Date().toISOString().slice(0, 10);
+  const logHoje = state.logs.find(l => l.userId === state.currentUser.id && l.data.slice(0,10) === hoje);
+  const marcados = logHoje ? new Set(logHoje.epis) : new Set();
+
+  state.episodes.forEach(epi => {
+    const checked = marcados.has(epi.id);
+    const div = document.createElement('div');
+    div.className = 'ppe-item ' + (checked ? 'checked' : '');
+    div.onclick = () => togglePPE(epi.id);
+    div.innerHTML = `
+      <div class="emoji">${epi.emoji}</div>
+      <div class="name">${epi.nome}</div>
+      <div class="status">${checked ? 'Em uso' : 'Não marcado'}</div>
+      <div class="check-badge">${checked ? '✓' : ''}</div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function togglePPE(id) {
+  const hoje = new Date().toISOString().slice(0, 10);
+  let log = state.logs.find(l => l.userId === state.currentUser.id && l.data.slice(0,10) === hoje);
+  if (!log) {
+    log = { id: Date.now(), userId: state.currentUser.id, data: new Date().toISOString(), epis: [] };
+    state.logs.push(log);
+  }
+  const idx = log.epis.indexOf(id);
+  if (idx >= 0) log.epis.splice(idx, 1);
+  else log.epis.push(id);
+  save();
+  renderPPEList();
+  atualizarEstatisticas();
+  renderRelatorios();
+}
+
+function limparChecklist() {
+  const hoje = new Date().toISOString().slice(0, 10);
+  state.logs = state.logs.filter(l => !(l.userId === state.currentUser.id && l.data.slice(0,10) === hoje));
+  save();
+  renderPPEList();
+  atualizarEstatisticas();
+}
+
+function salvarChecklist() {
+  alert('Aderência diária salva com sucesso! Obrigado por manter o canteiro seguro.');
+}
+
+/* =========================
+   Rede
+   ========================= */
+function renderRede() {
+  load();
+  desenharRede();
+  renderListaUsuarios();
+}
+
+function desenharRede() {
+  const svg = document.getElementById('network-svg');
+  svg.innerHTML = '';
+
+  // Nós fixos para estética, mas conectados dinamicamente
+  const largura = 700, altura = 420;
+  const centroX = largura / 2, centroY = altura / 2;
+
+  // Posições dos canteiros (sites)
+  const posSites = {
+    'obra-a': { x: 120, y: 100 },
+    'obra-b': { x: 560, y: 140 },
+    'obra-c': { x: 150, y: 320 },
+    'obra-d': { x: 520, y: 300 },
+    'obra-e': { x: 340, y: 220 }
+  };
+
+  // Desenha conexões entre sites próximos (rede)
+  const conexoes = [
+    ['obra-a','obra-e'], ['obra-e','obra-c'], ['obra-c','obra-d'],
+    ['obra-d','obra-b'], ['obra-b','obra-e'], ['obra-a','obra-c']
+  ];
+  conexoes.forEach(([a, b]) => {
+    const pa = posSites[a], pb = posSites[b];
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', pa.x); line.setAttribute('y1', pa.y);
+    line.setAttribute('x2', pb.x); line.setAttribute('y2', pb.y);
+    line.setAttribute('stroke', '#b9c9dd'); line.setAttribute('stroke-width', '2');
+    svg.appendChild(line);
+  });
+
+  // Desenha sites
+  state.sites.forEach(site => {
+    const p = posSites[site.id] || { x: centroX, y: centroY };
+    const grupo = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    grupo.setAttribute('class', 'net-node');
+    grupo.setAttribute('transform', `translate(${p.x},${p.y})`);
+    grupo.onclick = () => alert(`${site.nome}\nAderência: ${site.adesao}%\n${site.risco ? '⚠️ Alerta de aderência baixa' : '✅ Situação estável'}`);
+
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('r', site.risco ? 15 : 13);
+    circle.setAttribute('fill', site.risco ? varDanger() : 'var(--primary)');
+    circle.setAttribute('stroke', '#fff');
+    circle.setAttribute('stroke-width', '3');
+    grupo.appendChild(circle);
+
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    label.setAttribute('class', 'net-label');
+    label.setAttribute('y', site.risco ? 26 : 24);
+    label.textContent = site.nome.split(' - ')[0];
+    grupo.appendChild(label);
+
+    svg.appendChild(grupo);
+  });
+
+  // Desenha usuários conectados (posicionados ao redor dos sites)
+  state.users.forEach((user, i) => {
+    const site = state.sites[i % state.sites.length];
+    const p = posSites[site.id] || { x: centroX, y: centroY };
+    const angulo = (i / state.users.length) * Math.PI * 2;
+    const raio = 55;
+    const ux = p.x + Math.cos(angulo) * raio;
+    const uy = p.y + Math.sin(angulo) * raio;
+
+    const grupo = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    grupo.setAttribute('class', 'net-node');
+    grupo.setAttribute('transform', `translate(${ux},${uy})`);
+    grupo.onclick = () => alert(`${user.nome}\n${user.funcao}\nCanteiro: ${user.obra}`);
+
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('r', 9);
+    circle.setAttribute('fill', 'var(--accent)');
+    circle.setAttribute('stroke', '#fff');
+    circle.setAttribute('stroke-width', '2.5');
+    grupo.appendChild(circle);
+
+    // linha conectando usuário ao site
+    const link = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    link.setAttribute('x1', p.x); link.setAttribute('y1', p.y);
+    link.setAttribute('x2', ux); link.setAttribute('y2', uy);
+    link.setAttribute('stroke', '#d7dde4'); link.setAttribute('stroke-width', '1.5');
+    svg.insertBefore(link, svg.firstChild); // atrás dos nós
+
+    svg.appendChild(grupo);
+  });
+}
+
+function varDanger() { return 'var(--danger)'; }
+
+function renderListaUsuarios() {
+  const container = document.getElementById('lista-usuarios');
+  container.innerHTML = '';
+  if (!state.users.length) {
+    container.innerHTML = '<div class="empty-state"><span class="emoji">👥</span><p>Nenhum usuário cadastrado na rede ainda.</p></div>';
+    return;
+  }
+  state.users.forEach(user => {
+    const site = state.sites.find(s => s.nome.includes(user.obra.split(' - ')[0])) || { adesao: 0 };
+    const div = document.createElement('div');
+    div.className = 'net-card';
+    div.innerHTML = `
+      <div class="info">
+        <h5>${user.nome}</h5>
+        <p>${user.funcao} &bull; ${user.obra}</p>
+      </div>
+      <span class="badge" style="background:${site.risco ? '#fdecea' : '#eef7f1'}; color:${site.risco ? 'var(--danger)' : 'var(--success)'};">
+        ${site.risco ? '⚠️ Alerta' : '✅ Estável'}
+      </span>
+    `;
+    container.appendChild(div);
+  });
+}
+
+/* =========================
+   EPI catálogo
+   ========================= */
+function renderEPI() {
+  const container = document.getElementById('catalogo-epis');
+  container.innerHTML = '';
+  state.episodes.forEach(epi => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div style="display:flex; align-items:flex-start; gap:1rem;">
+        <div style="font-size:2.5rem;">${epi.emoji}</div>
+        <div>
+          <h3 style="margin-bottom:.4rem; color:var(--primary);">${epi.nome}</h3>
+          <p style="color:var(--muted); font-size:.9rem; margin-bottom:1rem;">${epi.desc}</p>
+          <button class="btn btn-outline btn-sm" onclick="marcarUsoEPI('${epi.id}')">Marcar como em uso agora</button>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function marcarUsoEPI(id) {
+  const hoje = new Date().toISOString().slice(0, 10);
+  let log = state.logs.find(l => l.userId === state.currentUser.id && l.data.slice(0,10) === hoje);
+  if (!log) {
+    log = { id: Date.now(), userId: state.currentUser.id, data: new Date().toISOString(), epis: [] };
+    state.logs.push(log);
+  }
+  if (!log.epis.includes(id)) log.epis.push(id);
+  save();
+  renderPPEList();
+  atualizarEstatisticas();
+  alert(`${state.episodes.find(e => e.id === id).nome} marcado como em uso.`);
+}
+
+/* =========================
+   Relatórios
+   ========================= */
+function renderRelatorios() {
+  load();
+  const hoje = new Date().toISOString().slice(0, 10);
+  const totalLogs = state.logs.length;
+  const totalEpis = state.logs.reduce((s, l) => s + l.epis.length, 0);
+  const mediaAdesao = state.sites.length ? Math.round(state.sites.reduce((s, o) => s + o.adesao, 0) / state.sites.length) : 0;
+
+  document.getElementById('rep-media').textContent = mediaAdesao + '%';
+  document.getElementById('rep-total').textContent = totalLogs;
+  document.getElementById('rep-obras').textContent = state.sites.length;
+
+  // Tabela histórico
+  const tbody = document.getElementById('tabela-historico');
+  tbody.innerHTML = '';
+  const logsOrdenados = [...state.logs].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 20);
+  if (!logsOrdenados.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted);">Nenhum registro ainda.</td></tr>';
+    return;
+  }
+  logsOrdenados.forEach(log => {
+    const user = state.users.find(u => u.id === log.userId) || { nome: 'Usuário' };
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${new Date(log.data).toLocaleDateString('pt-BR')}</td>
+      <td>${user.nome}</td>
+      <td>${user.obra || '-'}</td>
+      <td>${log.epis.length} EPI(s)</td>
+      <td><span class="pill ${log.epis.length >= 4 ? 'pill-ok' : 'pill-warn'}">${log.epis.length >= 4 ? 'Adequado' : 'Atenção'}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  desenharGrafico();
+}
+
+function desenharGrafico() {
+  const canvas = document.getElementById('grafico-adesao');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const labels = state.sites.map(s => s.nome.split(' - ')[0]);
+  const valores = state.sites.map(s => s.adesao);
+  const maxVal = Math.max(...valores, 100);
+  const areaX = 60, areaY = 220, areaW = 620, areaH = 160;
+
+  // eixos
+  ctx.strokeStyle = '#d7dde4'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(areaX, areaY); ctx.lineTo(areaX + areaW, areaY); ctx.stroke(); // X
+  ctx.beginPath(); ctx.moveTo(areaX, areaY); ctx.lineTo(areaX, areaY - areaH); ctx.stroke(); // Y
+
+  ctx.fillStyle = '#6b7a89'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+  valores.forEach((v, i) => {
+    const x = areaX + (i / (valores.length - 1)) * areaW;
+    ctx.fillText(labels[i], x, areaY + 20);
+    ctx.fillText(v + '%', x, areaY - (v / maxVal) * areaH - 10);
+  });
+
+  // linha
+  ctx.strokeStyle = 'var(--primary)'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  valores.forEach((v, i) => {
+    const x = areaX + (i / (valores.length - 1)) * areaW;
+    const y = areaY - (v / maxVal) * areaH;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // pontos
+  ctx.fillStyle = '#fff';
+  valores.forEach((v, i) => {
+    const x = areaX + (i / (valores.length - 1)) * areaW;
+    const y = areaY - (v / maxVal) * areaH;
+    ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  });
+}
+
+/* =========================
+   Perfil
+   ========================= */
+function renderPerfil() {
+  const u = state.currentUser;
+  if (!u) return;
+  document.getElementById('perfil-iniciais').textContent = u.nome.charAt(0).toUpperCase();
+  document.getElementById('perfil-nome').textContent = u.nome;
+  document.getElementById('perfil-funcao').textContent = u.funcao;
+  document.getElementById('perfil-obra').textContent = u.obra;
+  document.getElementById('perfil-email').textContent = u.email;
+}
+
+function editarPerfil() {
+  const u = state.currentUser;
+  const nome = prompt('Novo nome:', u.nome);
+  if (!nome) return;
+  const funcao = prompt('Nova função:', u.funcao);
+  if (!funcao) return;
+  const obra = prompt('Novo canteiro:', u.obra);
+  if (!obra) return;
+  u.nome = nome; u.funcao = funcao; u.obra = obra;
+  save();
+  renderPerfil();
+  document.getElementById('user-name').textContent = u.nome;
+  alert('Perfil atualizado.');
+}
+
+function excluirConta() {
+  if (!confirm('Tem certeza que deseja excluir sua conta? Isso não pode ser desfeito.')) return;
+  state.users = state.users.filter(u => u.id !== state.currentUser.id);
+  state.logs = state.logs.filter(l => l.userId !== state.currentUser.id);
+  state.currentUser = null;
+  save();
+  logout();
+}
+
+/* =========================
+   Incidentes e solicitações
+   ========================= */
+function salvarIncidente(e) {
+  e.preventDefault();
+  const tipo = document.getElementById('inc-tipo').value;
+  const desc = document.getElementById('inc-desc').value;
+  const grav = document.getElementById('inc-grav').value;
+  state.incidents.push({ id: Date.now(), userId: state.currentUser.id, tipo, desc, grav, data: new Date().toISOString() });
+  save();
+  fecharModal('modal-incidente');
+  e.target.reset();
+  alert('Relato enviado à rede de segurança. Obrigado!');
+}
+
+function solicitarEPI(e) {
+  e.preventDefault();
+  const epi = document.getElementById('sol-epi').value;
+  const motivo = document.getElementById('sol-motivo').value;
+  state.requests.push({ id: Date.now(), userId: state.currentUser.id, epi, motivo, status: 'Pendente', data: new Date().toISOString() });
+  save();
+  fecharModal('modal-solicitar');
+  e.target.reset();
+  alert('Solicitação de EPI registrada. O setor de segurança será notificado.');
+}
+
+/* =========================
+   Modais
+   ========================= */
+function abrirModal(id) {
+  document.getElementById(id).classList.add('active');
+}
+function fecharModal(id) {
+  document.getElementById(id).classList.remove('active');
+}
+window.onclick = function(event) {
+  if (event.target.classList.contains('modal')) event.target.classList.remove('active');
+};
+
+/* =========================
+   Inicialização
+   ========================= */
+load();
+if (state.currentUser) {
+  enterApp();
+} else {
+  route('login');
+}
+</script>
+</body>
+</html>
